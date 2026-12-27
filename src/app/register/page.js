@@ -10,6 +10,7 @@ import ImageUploadField from "@/components/ImageUploadField";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const [role, setRole] = useState("buyer"); // "buyer" | "seller"
   const [form, setForm] = useState({ name: "", email: "", phone: "", image: "", password: "" });
   const [loading, setLoading] = useState(false);
 
@@ -32,6 +33,7 @@ export default function RegisterPage() {
         email: form.email.trim(),
         password: form.password,
         phone: form.phone.trim(),
+        role,
         image: httpImage || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=200",
       });
 
@@ -40,20 +42,21 @@ export default function RegisterPage() {
         return;
       }
 
-      // Guarantee browsed photo (data URL) & phone number are stored in MongoDB
+      // Guarantee browsed photo (data URL), phone number & locked initial role are stored in MongoDB
       try {
         await apiFetch("/api/users/me", {
           method: "PATCH",
           body: JSON.stringify({
             name: form.name.trim(),
             phone: form.phone.trim(),
+            role,
             ...(form.image ? { image: form.image } : {}),
           }),
         });
       } catch {}
 
-      toast.success("Account created! Welcome to PixelMart.");
-      router.push("/dashboard/buyer");
+      toast.success(`Account created as ${role === "seller" ? "Seller" : "Buyer"}! Role is locked.`);
+      router.push(role === "seller" ? "/dashboard/seller" : "/dashboard/buyer");
     } catch {
       toast.error("Cannot reach server. Make sure backend is running on port 5000.");
     } finally {
@@ -67,10 +70,40 @@ export default function RegisterPage() {
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo />
           <h1 className="mt-4 text-2xl font-extrabold">Create account</h1>
-          <p className="mt-1 text-sm text-slate-500">New accounts receive the Buyer role by default.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Choose Buyer or Seller. Once created, your account role is locked.
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Role Selection */}
+          <div>
+            <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Account Role *</label>
+            <div className="mt-1.5 grid grid-cols-2 gap-3">
+              {[
+                { value: "buyer", title: "Buyer", desc: "Buy assets & licenses" },
+                { value: "seller", title: "Seller", desc: "Sell & earn 90% share" },
+              ].map((opt) => {
+                const active = role === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setRole(opt.value)}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      active
+                        ? "border-indigo-500 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-500/30 dark:bg-indigo-950/60 dark:text-white"
+                        : "border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-300"
+                    }`}
+                  >
+                    <p className="text-sm font-bold">{opt.title}</p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{opt.desc}</p>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Full Name *</label>
             <input
@@ -131,7 +164,7 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
           >
-            {loading ? "Creating account..." : "Register"}
+            {loading ? "Creating account..." : `Register as ${role === "seller" ? "Seller" : "Buyer"}`}
           </button>
         </form>
 

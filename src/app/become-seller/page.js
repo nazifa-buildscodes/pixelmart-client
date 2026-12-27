@@ -2,92 +2,106 @@
 import { useEffect, useState } from "react";
 import { useSession } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
-import { toast } from "sonner";
 import Link from "next/link";
-import ImageUploadField from "@/components/ImageUploadField";
+import { Lock, Store, ArrowRight } from "lucide-react";
 
 export default function BecomeSellerPage() {
   const { data: session, isPending } = useSession();
   const [profile, setProfile] = useState(null);
-  const [storeName, setStoreName] = useState("");
-  const [storeDescription, setStoreDescription] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-  const [phone, setPhone] = useState("");
-  const [storeLogo, setStoreLogo] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
-  const loadMe = () => {
-    apiFetch("/api/users/me")
-      .then((r) => {
-        setProfile(r.data);
-        if (r.data?.phone) setPhone(r.data.phone);
-      })
-      .catch(() => {});
-  };
+  const [loadingProfile, setLoadingProfile] = useState(false);
 
   useEffect(() => {
-    if (session?.user) loadMe();
+    if (!session?.user) {
+      setProfile(null);
+      return;
+    }
+    setLoadingProfile(true);
+    apiFetch("/api/users/me")
+      .then((r) => setProfile(r.data))
+      .catch(() => {})
+      .finally(() => setLoadingProfile(false));
   }, [session]);
 
-  if (isPending) return <div className="p-16 text-center">Checking session...</div>;
+  if (isPending || loadingProfile) {
+    return <div className="p-16 text-center text-sm text-slate-500">Checking account role...</div>;
+  }
+
   if (!session?.user) {
     return (
       <div className="mx-auto max-w-lg px-4 py-20 text-center">
-        <h1 className="text-3xl font-extrabold">Become a PixelMart Seller</h1>
-        <p className="mt-2 text-sm text-slate-500">Login to submit your creator store application and keep 90% of every sale.</p>
-        <Link href="/login?redirect=/become-seller" className="mt-6 inline-block rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white">
-          Login to Apply
-        </Link>
+        <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-500/15 text-indigo-500">
+          <Store className="h-6 w-6" />
+        </div>
+        <h1 className="mt-4 text-3xl font-extrabold">Become a PixelMart Seller</h1>
+        <p className="mt-2 text-sm text-slate-500">
+          Account roles are locked upon creation. To sell digital assets and keep 90% earnings, register a Seller account.
+        </p>
+        <div className="mt-6 flex items-center justify-center gap-3">
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Register as Seller <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/login?redirect=/become-seller"
+            className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+          >
+            Login
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const appStatus = profile?.sellerApplication?.status;
+  const role = profile?.role || session.user.role || "buyer";
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSubmitting(true);
-    try {
-      await apiFetch("/api/users/become-seller", {
-        method: "POST",
-        body: JSON.stringify({ storeName, storeDescription, portfolioUrl, phone, storeLogo }),
-      });
-      toast.success("Application submitted! An Admin will review it soon.");
-      loadMe();
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  if (role === "seller" || role === "admin") {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-16">
+        <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-500">
+            <Store className="h-6 w-6" />
+          </div>
+          <h1 className="mt-5 text-2xl font-extrabold">Role Locked: {role.toUpperCase()}</h1>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            Your account is already locked as <span className="font-semibold uppercase">{role}</span>. No application is needed.
+          </p>
+          <Link
+            href={role === "admin" ? "/dashboard/admin" : "/dashboard/seller"}
+            className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Go to Dashboard <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14">
-      <div className="rounded-3xl border border-slate-200 bg-white p-8 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <h1 className="text-2xl font-extrabold">Apply to Become a Seller</h1>
-        <p className="mt-1 text-sm text-slate-500">Keep 90% net earnings on every verified digital sale.</p>
-
-        {appStatus && (
-          <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-sm dark:border-indigo-900 dark:bg-indigo-950/50">
-            <p className="font-semibold">
-              Application Status: <span className="uppercase text-indigo-700 dark:text-indigo-300">{appStatus}</span>
-            </p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">Store: {profile.sellerApplication.storeName}</p>
-          </div>
-        )}
-
-        {appStatus !== "approved" && (
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            <ImageUploadField label="Store Logo" value={storeLogo} onChange={setStoreLogo} shape="circle" maxWidth={320} />
-            <input required placeholder="Store Name" value={storeName} onChange={(e) => setStoreName(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-transparent px-3.5 py-2.5 text-sm dark:border-slate-700" />
-            <input required type="tel" placeholder="Contact Phone (e.g., 01XXXXXXXXX)" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-transparent px-3.5 py-2.5 text-sm dark:border-slate-700" />
-            <textarea required rows={4} placeholder="Describe the digital assets you create..." value={storeDescription} onChange={(e) => setStoreDescription(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-transparent px-3.5 py-2.5 text-sm dark:border-slate-700" />
-            <input type="url" placeholder="Portfolio / GitHub / Dribbble URL (optional)" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} className="w-full rounded-xl border border-slate-300 bg-transparent px-3.5 py-2.5 text-sm dark:border-slate-700" />
-            <button disabled={submitting} className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">
-              {submitting ? "Submitting..." : "Submit Seller Application"}
-            </button>
-          </form>
-        )}
+    <div className="mx-auto max-w-2xl px-4 py-16">
+      <div className="rounded-3xl border border-amber-500/30 bg-white p-8 shadow-sm dark:border-amber-500/30 dark:bg-slate-900">
+        <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-500">
+          <Lock className="h-6 w-6" />
+        </div>
+        <h1 className="mt-5 text-2xl font-extrabold">Account Role Is Locked as Buyer</h1>
+        <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          Your account is locked as Buyer. Once created, a Buyer account cannot switch to Seller. To sell assets on PixelMart, register a separate Seller account.
+        </p>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link
+            href="/register"
+            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
+          >
+            Register a Seller Account <ArrowRight className="h-4 w-4" />
+          </Link>
+          <Link
+            href="/dashboard/buyer"
+            className="rounded-xl border border-slate-300 px-6 py-3 text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+          >
+            Back to Buyer Dashboard
+          </Link>
+        </div>
       </div>
     </div>
   );
