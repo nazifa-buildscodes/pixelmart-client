@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSession, signOut } from "@/lib/auth-client";
 import { useApp } from "@/context/AppContext";
 import Logo from "./Logo";
@@ -12,6 +12,13 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const role = session?.user?.role || "buyer";
   const dashboardPath = `/dashboard/${role}`;
+
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [open]);
 
   return (
     <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/85 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/85">
@@ -82,40 +89,80 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 lg:hidden">
-          <button onClick={toggleTheme} className="rounded-lg p-2 text-slate-600 dark:text-slate-300">
+          <button onClick={toggleTheme} aria-label="Toggle theme" className="rounded-lg p-2 text-slate-600 dark:text-slate-300">
             {dark ? <Sun className="h-5 w-5 text-amber-400" /> : <Moon className="h-5 w-5" />}
           </button>
-          <button onClick={() => setOpen(!open)} className="rounded-lg p-2 text-slate-600 dark:text-slate-300">
-            {open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          <button onClick={() => setOpen(true)} aria-label="Open menu" className="rounded-lg p-2 text-slate-600 dark:text-slate-300">
+            <Menu className="h-6 w-6" />
           </button>
         </div>
       </div>
 
-      {open && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
-          <div className="flex flex-col gap-3 text-sm font-medium text-slate-700 dark:text-slate-200">
-            <Link href="/" onClick={() => setOpen(false)}>Home</Link>
-            <Link href="/explore" onClick={() => setOpen(false)}>Explore Products</Link>
-            <Link href="/become-seller" onClick={() => setOpen(false)}>Become a Seller</Link>
-            <Link href="/wishlist" onClick={() => setOpen(false)}>Wishlist ({wishlistIds.length})</Link>
-            <Link href="/compare" onClick={() => setOpen(false)}>Compare ({compare.length})</Link>
-            <Link href="/checkout" onClick={() => setOpen(false)}>Cart ({cart.length})</Link>
-            <Link href="/about" onClick={() => setOpen(false)}>About</Link>
-            <Link href="/contact" onClick={() => setOpen(false)}>Contact</Link>
+      {/* Mobile Slide-In Drawer from Left */}
+      <div
+        className={`fixed inset-0 z-50 transition-opacity duration-300 lg:hidden ${
+          open ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        <div onClick={() => setOpen(false)} className="absolute inset-0 bg-slate-950/65 backdrop-blur-xs" />
+
+        <aside
+          className={`relative flex h-full w-[78vw] max-w-xs flex-col justify-between border-r border-slate-800 bg-slate-950/95 p-5 text-slate-200 shadow-2xl transition-transform duration-300 ease-out ${
+            open ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+              <Logo />
+              <button onClick={() => setOpen(false)} aria-label="Close menu" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <nav className="mt-5 flex flex-col gap-2 text-sm font-medium">
+              <Link href="/" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-slate-800/80">Home</Link>
+              <Link href="/explore" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-slate-800/80">Explore Products</Link>
+              <Link href="/become-seller" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-slate-800/80">Become a Seller</Link>
+              <Link href="/about" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-slate-800/80">About</Link>
+              <Link href="/contact" onClick={() => setOpen(false)} className="rounded-xl px-3 py-2.5 hover:bg-slate-800/80">Contact</Link>
+
+              <div className="my-2 border-t border-slate-800 pt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                <Link href="/wishlist" onClick={() => setOpen(false)} className="rounded-xl border border-slate-800 py-2 hover:border-indigo-500">
+                  Saved ({wishlistIds.length})
+                </Link>
+                <Link href="/compare" onClick={() => setOpen(false)} className="rounded-xl border border-slate-800 py-2 hover:border-indigo-500">
+                  Compare ({compare.length})
+                </Link>
+                <Link href="/checkout" onClick={() => setOpen(false)} className="rounded-xl border border-slate-800 py-2 hover:border-indigo-500">
+                  Cart ({cart.length})
+                </Link>
+              </div>
+            </nav>
+          </div>
+
+          <div className="border-t border-slate-800 pt-4 text-sm">
             {session?.user ? (
-              <>
-                <Link href={dashboardPath} onClick={() => setOpen(false)} className="text-indigo-600 dark:text-indigo-400">Dashboard</Link>
-                <button onClick={() => signOut()} className="text-left text-rose-600">Logout</button>
-              </>
+              <div className="flex flex-col gap-2">
+                <Link href={dashboardPath} onClick={() => setOpen(false)} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-center font-semibold text-white">
+                  Dashboard
+                </Link>
+                <button onClick={() => { setOpen(false); signOut(); }} className="rounded-xl border border-slate-800 px-4 py-2 text-rose-400 hover:bg-slate-900">
+                  Logout
+                </button>
+              </div>
             ) : (
-              <>
-                <Link href="/login" onClick={() => setOpen(false)}>Login</Link>
-                <Link href="/register" onClick={() => setOpen(false)} className="text-indigo-600 dark:text-indigo-400">Register</Link>
-              </>
+              <div className="grid grid-cols-2 gap-2">
+                <Link href="/login" onClick={() => setOpen(false)} className="rounded-xl border border-slate-800 py-2.5 text-center font-medium">
+                  Login
+                </Link>
+                <Link href="/register" onClick={() => setOpen(false)} className="rounded-xl bg-indigo-600 py-2.5 text-center font-semibold text-white">
+                  Register
+                </Link>
+              </div>
             )}
           </div>
-        </div>
-      )}
+        </aside>
+      </div>
     </header>
   );
 }

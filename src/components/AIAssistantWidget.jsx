@@ -5,6 +5,13 @@ import { Sparkles, X, Send, Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { formatTk } from "@/lib/format";
 
+const QUICK_PROMPTS = [
+  "Next.js dashboard",
+  "E-commerce source code",
+  "UI kit under ৳2,000",
+  "AI e-book",
+];
+
 export default function AIAssistantWidget() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -12,15 +19,16 @@ export default function AIAssistantWidget() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
 
-  const handleAsk = async (e) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const runQuery = async (text) => {
+    const q = (text ?? query).trim();
+    if (!q || loading) return;
+    setQuery(q);
     setLoading(true);
     setError("");
     try {
       const res = await apiFetch("/api/ai/recommend", {
         method: "POST",
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({ query: q }),
       });
       setResult(res);
     } catch (err) {
@@ -30,10 +38,15 @@ export default function AIAssistantWidget() {
     }
   };
 
+  const handleAsk = (e) => {
+    e.preventDefault();
+    runQuery(query);
+  };
+
   return (
-    <div className="no-print fixed bottom-5 right-5 z-50">
+    <div className="no-print fixed bottom-4 right-4 z-50 sm:bottom-5 sm:right-5">
       {open && (
-        <div className="mb-3 w-80 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 sm:w-96">
+        <div className="mb-3 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
           <div className="flex items-center justify-between bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-white">
             <div className="flex items-center gap-2 text-sm font-bold">
               <Sparkles className="h-4 w-4" /> PixelMart AI Assistant
@@ -44,17 +57,37 @@ export default function AIAssistantWidget() {
           </div>
 
           <div className="max-h-72 space-y-3 overflow-y-auto p-4 text-sm">
-            {!result && !error && (
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_PROMPTS.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => runQuery(item)}
+                  className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[11px] font-medium text-indigo-700 transition hover:bg-indigo-500/20 dark:text-indigo-200"
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
+
+            {!result && !error && !loading && (
               <p className="text-xs text-slate-500 dark:text-slate-400">
                 কী ধরনের টেমপ্লেট, UI কিট, ই-বুক বা সোর্স কোড খুঁজছেন লিখুন — আমি আসল প্রোডাক্ট সাজেস্ট করব।
               </p>
+            )}
+            {loading && (
+              <div className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800">
+                <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200 dark:bg-slate-700" />
+                <div className="h-12 w-full animate-pulse rounded-lg bg-slate-200 dark:bg-slate-700" />
+              </div>
             )}
             {error && (
               <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-600 dark:bg-rose-950/50 dark:text-rose-300">
                 {error}
               </p>
             )}
-            {result && (
+            {result && !loading && (
               <div className="space-y-2.5">
                 <p className="rounded-lg bg-indigo-50 px-3 py-2 text-xs font-medium text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200">
                   {result.summary}
@@ -98,13 +131,15 @@ export default function AIAssistantWidget() {
         </div>
       )}
 
-      <button
-        onClick={() => setOpen(!open)}
-        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-xl transition hover:scale-105"
-      >
-        {open ? <X className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
-        <span className="hidden sm:inline">{open ? "Close AI" : "AI Assistant"}</span>
-      </button>
+      {!open && (
+        <button
+          onClick={() => setOpen(true)}
+          className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 px-3.5 py-2.5 text-xs font-bold text-white shadow-xl transition hover:scale-105 sm:px-4 sm:py-3 sm:text-sm"
+        >
+          <Sparkles className="h-4 w-4" />
+          <span>AI Assistant</span>
+        </button>
+      )}
     </div>
   );
 }
