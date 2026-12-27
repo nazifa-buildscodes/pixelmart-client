@@ -74,9 +74,16 @@ const FAQS = [
   },
 ];
 
+function formatBdt(amount) {
+  return `৳${Number(amount).toLocaleString("en-BD", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
 export default function AboutPage() {
   const [mode, setMode] = useState("creators");
-  const [price, setPrice] = useState(59);
+  const [price, setPrice] = useState(2500);
   const [openFaq, setOpenFaq] = useState(0);
   const [productCount, setProductCount] = useState(null);
 
@@ -98,8 +105,8 @@ export default function AboutPage() {
     };
   }, []);
 
-  const creatorShare = (price * 0.9).toFixed(2);
-  const platformShare = (price * 0.1).toFixed(2);
+  const creatorShare = (price * 0.9).toFixed(0);
+  const platformShare = (price * 0.1).toFixed(0);
   const activeMode = MODES[mode];
 
   return (
@@ -117,31 +124,42 @@ export default function AboutPage() {
         .pm-fade-up { animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
       `}</style>
 
-      {/* Ambient Indigo/Violet Glow */}
       <div className="pointer-events-none absolute -top-28 left-1/2 -z-10 h-[420px] w-[760px] -translate-x-1/2 rounded-full bg-gradient-to-r from-indigo-600/25 via-violet-500/20 to-fuchsia-500/15 blur-3xl pm-aura" />
 
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-        {/* Split Hero with Live Revenue Bento */}
+        {/* Hero + Live BDT Payout Simulator */}
         <section className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 pm-fade-up">
           <div className="lg:col-span-7">
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-300 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5 text-violet-300" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-300 backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5 text-violet-500 dark:text-violet-300" />
               {productCount ? `${productCount} Live Assets in Catalog` : "Digital Marketplace · 90/10 Model"}
             </div>
 
-            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.4rem] lg:leading-[1.1]">
-              Crafted for builders who{" "}
-              <span className="bg-gradient-to-r from-indigo-400 via-violet-400 to-cyan-300 bg-clip-text text-transparent">
-                own their work
+            <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.3rem] lg:leading-[1.1]">
+              About PixelMart —{" "}
+              <span className="bg-gradient-to-r from-indigo-600 via-violet-500 to-cyan-500 bg-clip-text text-transparent dark:from-indigo-400 dark:via-violet-400 dark:to-cyan-300">
+                built for creators
               </span>
               .
             </h1>
 
             <p className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              PixelMart brings together developers, UI designers, and writers across
-              Bangladesh and globally—combining curated storefronts, role-protected
-              dashboards, and a transparent 90/10 split.
+              PixelMart helps developers, UI designers, and writers sell digital
+              assets with a transparent 90/10 split, verified listings, and role-based
+              dashboards.
             </p>
+
+            <div className="mt-5 flex flex-wrap gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <span className="rounded-lg border border-slate-200 bg-white/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+                90% Seller Payout
+              </span>
+              <span className="rounded-lg border border-slate-200 bg-white/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+                Admin-Reviewed Files
+              </span>
+              <span className="rounded-lg border border-slate-200 bg-white/70 px-3 py-1.5 dark:border-slate-800 dark:bg-slate-900/70">
+                Instant Access
+              </span>
+            </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
@@ -159,10 +177,10 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* Interactive Revenue Split Panel */}
+          {/* Live Payout Simulator (BDT) */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-indigo-500/25 bg-slate-900/85 p-6 text-white shadow-2xl shadow-indigo-950/40 backdrop-blur-xl">
-              <div className="flex items-center justify-between">
+            <div className="rounded-3xl border border-indigo-500/25 bg-slate-900/90 p-6 text-white shadow-2xl shadow-indigo-950/40 backdrop-blur-xl">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-widest text-indigo-300">
                   Live Payout Simulator
                 </span>
@@ -170,19 +188,25 @@ export default function AboutPage() {
                   90% Creator
                 </span>
               </div>
+              <p className="mt-1.5 text-xs text-slate-400">
+                Slide to preview net earnings after the 10% platform fee.
+              </p>
 
               <div className="mt-5 flex items-baseline justify-between">
                 <span className="text-sm text-slate-400">Asset Price</span>
-                <span className="text-3xl font-extrabold tabular-nums">${price}</span>
+                <span className="text-3xl font-extrabold tabular-nums">
+                  {formatBdt(price)}
+                </span>
               </div>
 
               <input
                 type="range"
-                min={10}
-                max={300}
+                min={500}
+                max={25000}
+                step={250}
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
-                aria-label="Simulate asset price"
+                aria-label="Simulate asset price in BDT"
                 className="mt-4 h-2 w-full cursor-pointer appearance-none rounded-full bg-slate-800 accent-indigo-500"
               />
 
@@ -197,13 +221,13 @@ export default function AboutPage() {
                 <div className="rounded-2xl border border-white/10 bg-white/5 p-3.5">
                   <p className="text-xs text-slate-400">You Keep</p>
                   <p className="mt-1 text-xl font-bold text-emerald-300 tabular-nums">
-                    ${creatorShare}
+                    {formatBdt(creatorShare)}
                   </p>
                 </div>
                 <div className="rounded-2xl border border-white/10 bg-white/5 p-3.5">
                   <p className="text-xs text-slate-400">Platform Fee</p>
                   <p className="mt-1 text-xl font-bold text-slate-200 tabular-nums">
-                    ${platformShare}
+                    {formatBdt(platformShare)}
                   </p>
                 </div>
               </div>
