@@ -5,11 +5,10 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import AIAssistantWidget from "@/components/AIAssistantWidget";
 
-<AIAssistantWidget />
-
 export const metadata = {
   title: "PixelMart – Digital Product Marketplace",
-  description: "Discover, buy, and sell premium digital templates, UI kits, source code, illustrations, and e-books.",
+  description:
+    "Discover, buy, and sell premium digital templates, UI kits, source code, illustrations, and e-books.",
 };
 
 export default function RootLayout({ children }) {
@@ -20,6 +19,7 @@ export default function RootLayout({ children }) {
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />
+          <AIAssistantWidget />
           <Toaster position="top-right" richColors />
         </AppProvider>
       </body>
