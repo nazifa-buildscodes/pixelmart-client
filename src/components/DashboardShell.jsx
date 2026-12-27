@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { signOut, useSession } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
+import DashboardSkeleton from "@/components/DashboardSkeleton";
 
 const navConfig = {
   buyer: [
@@ -149,11 +150,7 @@ export default function DashboardShell({ role, title, children }) {
   };
 
   if (isPending || !sessionUserId || !authorized) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-4 border-indigo-200 border-t-indigo-600" />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   const displayName = profile?.name || session.user.name;
