@@ -8,15 +8,22 @@ import { signIn } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api";
 import Logo from "@/components/Logo";
 
+function getDashboardByRole(role) {
+  const normalized = (role || "buyer").toLowerCase();
+  if (normalized === "seller") return "/dashboard/seller";
+  if (normalized === "admin") return "/dashboard/admin";
+  return "/dashboard/buyer";
+}
+
 function getSafeRedirect(redirect, role) {
   if (!redirect || !redirect.startsWith("/") || redirect.startsWith("//")) {
-    return `/dashboard/${role}`;
+    return getDashboardByRole(role);
   }
 
   if (redirect.startsWith("/dashboard/")) {
     const canAccessDashboard =
       role === "admin" || redirect.startsWith(`/dashboard/${role}`);
-    return canAccessDashboard ? redirect : `/dashboard/${role}`;
+    return canAccessDashboard ? redirect : getDashboardByRole(role);
   }
 
   return redirect;
@@ -46,7 +53,7 @@ function LoginForm() {
 
       let role = data?.user?.role || "buyer";
       try {
-        const me = await apiFetch("/api/users/me");
+        const me = await apiFetch("/api/users/me", { cache: "no-store" });
         if (me?.data?.role) {
           role = me.data.role;
         }
@@ -67,9 +74,20 @@ function LoginForm() {
 
   const handleGoogleLogin = async () => {
     try {
+      const redirectParam = searchParams.get("redirect");
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+
+      if (
+        redirectParam &&
+        redirectParam.startsWith("/") &&
+        !redirectParam.startsWith("//")
+      ) {
+        callbackUrl.searchParams.set("redirect", redirectParam);
+      }
+
       await signIn.social({
         provider: "google",
-        callbackURL: `${window.location.origin}/dashboard/buyer`,
+        callbackURL: callbackUrl.toString(),
       });
     } catch {
       toast.error("Google OAuth is not configured on the server yet.");
